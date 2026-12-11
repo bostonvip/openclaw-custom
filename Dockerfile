@@ -58,6 +58,21 @@ ARG CLAUDE_CODE_VERSION=latest
 RUN npm install -g --allow-scripts=@anthropic-ai/claude-code @anthropic-ai/claude-code@${CLAUDE_CODE_VERSION} && \
     claude --version
 
+# Codex CLI (newer than the Codex app-server bundled with OpenClaw).
+# ChatGPT gates new models (e.g. GPT-6.2) on the Codex version that runs the turn.
+# OpenClaw's Codex plugin uses the first `codex` on PATH instead of its bundled
+# app-server when it is the official npm launcher, a stable version newer than the
+# bundled one, the same major, and passes an initialize handshake; otherwise it
+# falls back to the bundled binary (docs: plugins/codex-harness-reference/
+# app-server-transport, "Newer installed Codex"). Pinned by the workflow
+# (CODEX_VERSION); empty = not installed. Credentials stay in ~/.codex / the
+# OpenClaw auth store, not in the image.
+ARG CODEX_VERSION=
+RUN if [ -n "${CODEX_VERSION}" ]; then \
+      npm install -g --allow-scripts=@openai/codex @openai/codex@${CODEX_VERSION} && \
+      codex --version; \
+    else echo "CODEX_VERSION empty - Codex CLI not installed"; fi
+
 # Install VS Code CLI — provides the 'code' binary used for the tunnel and 'code .'
 # Architecture-aware: picks arm64, armhf, or x64 automatically
 RUN ARCH=$(dpkg --print-architecture) && \

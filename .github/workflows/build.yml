@@ -29,6 +29,11 @@ on:
         options:
           - "latest"
           - "extended-stable"
+      codex_version:
+        description: "Codex CLI version to bake in (newer than OpenClaw's bundled app-server, enables newer ChatGPT models). Empty = use CODEX_VERSION below."
+        required: false
+        default: ""
+        type: string
 
   # Rebuild when the Dockerfile itself changes
   push:
@@ -39,6 +44,8 @@ on:
 env:
   REGISTRY: ghcr.io
   UPSTREAM_IMAGE: ghcr.io/openclaw/openclaw
+  # Pinned Codex CLI baked into the image (see Dockerfile). Bump deliberately.
+  CODEX_VERSION: "0.177.1"
 
 jobs:
   check-and-build:
@@ -198,6 +205,7 @@ jobs:
             OPENCLAW_CMD=${{ steps.base_inspect.outputs.cmd }}
             SUPERCRONIC_VERSION=${{ steps.supercronic.outputs.version }}
             CLAUDE_CODE_VERSION=${{ steps.claude_code.outputs.version }}
+            CODEX_VERSION=${{ github.event.inputs.codex_version || env.CODEX_VERSION }}
           tags: |
             ${{ env.IMAGE_NAME }}:latest
             ${{ env.IMAGE_NAME }}:${{ steps.release.outputs.version }}
@@ -209,6 +217,7 @@ jobs:
             org.openclaw.build-date=${{ github.run_started_at }}
             org.openclaw.supercronic-version=${{ steps.supercronic.outputs.version }}
             org.openclaw.claude-code-version=${{ steps.claude_code.outputs.version }}
+            org.openclaw.codex-version=${{ github.event.inputs.codex_version || env.CODEX_VERSION }}
             org.openclaw.includes-vscode-tunnel=true
             org.openclaw.includes-cron=true
             org.openclaw.baked-entrypoint=${{ steps.base_inspect.outputs.ep }}
@@ -233,6 +242,7 @@ jobs:
             echo "- Baked CMD: \`${{ steps.base_inspect.outputs.cmd }}\`" >> "$GITHUB_STEP_SUMMARY"
             echo "- Supercronic: \`${{ steps.supercronic.outputs.version }}\`" >> "$GITHUB_STEP_SUMMARY"
             echo "- Claude Code: \`${{ steps.claude_code.outputs.version }}\`" >> "$GITHUB_STEP_SUMMARY"
+            echo "- Codex CLI: \`${{ github.event.inputs.codex_version || env.CODEX_VERSION }}\`" >> "$GITHUB_STEP_SUMMARY"
             echo "- VS Code tunnel: \`enabled\`" >> "$GITHUB_STEP_SUMMARY"
           else
             echo "⏭️ **Skipped** — ${{ steps.decision.outputs.reason }}" >> "$GITHUB_STEP_SUMMARY"
